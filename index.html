@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>إعدادية النهرين | نظام الطالب الذكي</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;500;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #eef2f7 0%, #d9e2ec 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* زر وضع المسؤول */
+        .admin-entry-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #1e3c5c;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            z-index: 9999;
+        }
+
+        .app-container {
+            max-width: 850px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .school-header {
+            background: linear-gradient(115deg, #1e3c5c, #0f2c44);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+        .school-header h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        .school-header h1 span {
+            background: rgba(255, 205, 126, 0.2);
+            padding: 4px 15px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+        }
+
+        .page {
+            padding: 30px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 700; color: #1e3c5c; }
+        .input-group input {
+            width: 100%; padding: 15px 25px; border-radius: 50px; border: 2px solid #e2e8f0; outline: none; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: #ffcd7e; box-shadow: 0 0 10px rgba(255,205,126,0.3); }
+
+        .btn-primary {
+            background: linear-gradient(105deg, #1e4663, #0f3552);
+            color: white; border: none; width: 100%; padding: 16px; border-radius: 50px;
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: #f8fafd;
+            border-radius: 25px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-weight: 800;
+            color: #1e3c5c;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 2px solid #ffcd7e;
+            padding-bottom: 8px;
+            width: fit-content;
+        }
+
+        .lesson-item {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .lesson-tag {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 10px;
+            background: #e0f7ef;
+            color: #2b8c5e;
+        }
+
+        .rating-box { text-align: center; }
+        .progress-circle {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: conic-gradient(#ffcd7e 85%, #e2e8f0 0);
+            display: flex; align-items: center; justify-content: center;
+            margin: 10px auto; font-weight: 900; color: #1e3c5c;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+        .attendance-table th { padding: 10px; color: #7c8b9c; font-size: 0.85rem; text-align: right; }
+        .attendance-table td { padding: 12px; background: white; }
+        .attendance-table tr td:first-child { border-radius: 0 15px 15px 0; border-right: 4px solid #1e3c5c; }
+        .attendance-table tr td:last-child { border-radius: 15px 0 0 15px; }
+
+        .status-present { color: #2b8c5e; font-weight: bold; }
+
+        /* ستايل جدول المسؤول */
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .admin-table th, .admin-table td { padding: 12px; border-bottom: 1px solid #eee; text-align: right; }
+
+        @media (max-width: 700px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<button class="admin-entry-btn" onclick="enterAdminMode()">وضع المسؤول</button>
+
+<div class="app-container">
+    <div class="school-header">
+        <h1>🏫 إعدادية النهرين <span>✦ بوابة المستقبل ✦</span></h1>
+        <p id="headerSubtitle">نظام اختيار المسار ومتابعة الطالب</p>
+    </div>
+
+    <div id="loginPage" class="page" style="display: block;">
+        <div class="input-group">
+            <label>👤 اسم الطالب</label>
+            <input type="text" id="studentName" placeholder="أدخل اسمك الكامل">
+        </div>
+        <div class="input-group">
+            <label>🔐 الرقم السري</label>
+            <input type="password" id="secretNumber" placeholder="300 - 3000">
+        </div>
+        <button class="btn-primary" onclick="handleLogin()">دخول للمنصة</button>
+        <p id="loginMsg" style="text-align: center; margin-top: 15px; font-size: 0.9rem; color: #666;"></p>
+    </div>
+
+    <div id="choosePage" class="page">
+        <h2 style="text-align: center; color: #1e3c5c;">مرحباً <span id="userSpan"></span></h2>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px;">
+            <div class="card" style="flex: 1; cursor: pointer; text-align: center;" onclick="selectPath('الأمن السيبراني')">
+                <div style="font-size: 3rem;">🛡️</div>
+                <h3>الأمن السيبراني</h3>
+            </div>
+            <div class="card" style="flex: 1; cursor: pointer; text-align: center;" onclick="selectPath('تكرير النفط')">
+                <div style="font-size: 3rem;">🛢️</div>
+                <h3>تكرير النفط</h3>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboardPage" class="page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <h2 id="dashWelcome" style="color: #1e3c5c;">لوحة تحكم الطالب</h2>
+                <p id="dashPath" style="color: #f5b042; font-weight: bold;"></p>
+            </div>
+            <button onclick="location.reload()" style="background: #ffe8e6; border: none; padding: 8px 15px; border-radius: 10px; color: #b13e3e; cursor: pointer;">تسجيل خروج</button>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-title">📝 التحاضير اليومية</div>
+                <div class="lesson-item"><span>مقدمة في المسار</span> <span class="lesson-tag">واجب صـ 12</span></div>
+                <div class="lesson-item"><span>اللغة الإنجليزية</span> <span class="lesson-tag">Unit 1</span></div>
+            </div>
+            <div class="card rating-box">
+                <div class="card-title">📊 تقييم المستوى</div>
+                <div class="progress-circle">85%</div>
+                <p>مستوى ممتاز</p>
+            </div>
+            <div class="card" style="grid-column: 1 / -1;">
+                <div class="card-title">📅 سجل الحضور</div>
+                <table class="attendance-table">
+                    <tbody id="attendanceBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminPage" class="page">
+        <h2 style="color: #1e3c5c;">👥 قائمة الطلاب المسجلين (سحابياً)</h2>
+        <table class="admin-table">
+            <thead>
+                <tr><th>الاسم</th><th>الرقم السري</th><th>المسار</th></tr>
+            </thead>
+            <tbody id="adminList"></tbody>
+        </table>
+        <button class="btn-primary" style="margin-top:20px;" onclick="showPage('loginPage')">رجوع</button>
+    </div>
+</div>
+
+<script>
+    // بيانات الـ Firebase الخاصة بك من الصورة
+    const firebaseConfig = {
+        apiKey: "AIzaSyB7Q2jsoHzZ3M08r5sd2xb...", // تم وضعه بناءً على صورتك
+        authDomain: "school-12449.firebaseapp.com",
+        projectId: "school-12449",
+        storageBucket: "school-12449.appspot.com",
+        messagingSenderId: "192914133355",
+        appId: "1:192914133355:web:41888d1ee...",
+        databaseURL: "https://school-12449-default-rtdb.firebaseio.com/" // تأكد من تفعيل Realtime Database لتأكيد الرابط
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let studentName = "";
+    let studentSecret = "";
+
+    function handleLogin() {
+        studentName = document.getElementById('studentName').value;
+        studentSecret = document.getElementById('secretNumber').value;
+        if(studentName.length > 2 && studentSecret >= 300 && studentSecret <= 3000) {
+            document.getElementById('userSpan').innerText = studentName;
+            showPage('choosePage');
+        } else {
+            document.getElementById('loginMsg').innerText = "⚠️ تأكد من الاسم والرقم (300-3000)";
+        }
+    }
+
+    function selectPath(path) {
+        // إرسال البيانات للسحابة فوراً
+        const studentData = {
+            name: studentName,
+            secret: studentSecret,
+            path: path,
+            timestamp: new Date().toLocaleString('ar-EG')
+        };
+        
+        db.ref('students').push(studentData);
+
+        document.getElementById('dashWelcome').innerText = `لوحة الطالب: ${studentName}`;
+        document.getElementById('dashPath').innerText = `المسار: ${path}`;
+        generateAttendance();
+        showPage('dashboardPage');
+    }
+
+    function enterAdminMode() {
+        const pass = prompt("رمز المسؤول:");
+        if(pass === "1234") {
+            db.ref('students').on('value', (snapshot) => {
+                const data = snapshot.val();
+                const list = document.getElementById('adminList');
+                list.innerHTML = "";
+                if(data) {
+                    Object.values(data).forEach(s => {
+                        list.innerHTML += `<tr><td>${s.name}</td><td>${s.secret}</td><td>${s.path}</td></tr>`;
+                    });
+                }
+            });
+            showPage('adminPage');
+        }
+    }
+
+    function generateAttendance() {
+        const tbody = document.getElementById('attendanceBody');
+        tbody.innerHTML = `<tr><td>اليوم</td><td>التخصص</td><td class="status-present">✅ حاضر</td></tr>`;
+    }
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
